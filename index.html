@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Siz Uchun — .......</title>
+  <title>Siz Uchun — ........</title>
   <style>
     * {
       box-sizing: border-box;
@@ -357,7 +357,12 @@
     }
 
     #input-audio {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
     }
 
     .audio-clear-btn {
@@ -396,12 +401,12 @@
   </div>
 
   <div id="name-reveal">
-    <div class="script-name-big" id="big-name-text">Gulirano</div>
+    <div class="script-name-big" id="big-name-text">........</div>
   </div>
 
   <div id="flower-caption">
     <div class="caption-sub" id="caption-sub-text">SIZ UCHUN</div>
-    <div class="caption-name" id="caption-name-text">Gulirano</div>
+    <div class="caption-name" id="caption-name-text">........</div>
     <div class="drag-hint">Gulni aylantirish uchun suring</div>
   </div>
 
@@ -409,15 +414,16 @@
     <div class="modal-card">
       <div class="modal-title">Matnni o‘zgartirish</div>
       <label class="field-label" for="input-name">Ism</label>
-      <input class="text-input" id="input-name" type="text" maxlength="24" value="Gulirano" />
+      <input class="text-input" id="input-name" type="text" maxlength="24" value="........" />
       <label class="field-label" for="input-sub">Qisqa yozuv</label>
       <input class="text-input" id="input-sub" type="text" maxlength="28" value="SIZ UCHUN" />
       <label class="field-label" for="input-audio">Musiqa (ixtiyoriy MP3/audio)</label>
       <div class="audio-picker-row">
-        <label class="file-label" for="input-audio" id="audio-file-label">🎵 O‘z musiqangizni tanlash</label>
-        <input id="input-audio" type="file" accept="audio/*" />
+        <button type="button" class="file-label" id="audio-file-label">🎵 MP3 / audio fayl tanlash</button>
+        <input id="input-audio" type="file" />
         <button type="button" class="audio-clear-btn" id="clear-audio-btn">✕</button>
       </div>
+      <audio id="custom-audio-el" playsinline preload="auto"></audio>
       <label class="field-label" for="input-start-time">Boshlash vaqti (mm:ss)</label>
       <input class="text-input" id="input-start-time" type="text" maxlength="8" value="01:13" placeholder="01:13" />
       <div class="modal-actions">
@@ -453,7 +459,7 @@
       const cancelEdit = document.getElementById("cancel-edit");
       const saveEdit = document.getElementById("save-edit");
 
-      let recipientName = "Gulirano";
+      let recipientName = "........";
       let subCaption = "SIZ UCHUN";
 
       // ---------------------------- ROMANTIC AUDIO ENGINE ----------------------------
@@ -462,7 +468,8 @@
       let isMuted = false;
       let musicTimer = null;
       let musicStep = 0;
-      let customAudioEl = null;
+      const domAudioEl = document.getElementById("custom-audio-el");
+      let hasCustomAudio = false;
       let customAudioUrl = null;
       let audioStartSec = 73; // 01:13
 
@@ -487,26 +494,31 @@
       }
 
       function seekAndPlayCustomAudio() {
-        if (!customAudioEl || isMuted) return;
+        if (!hasCustomAudio || isMuted) return;
         const applySeek = () => {
-          if (!customAudioEl) return;
-          const dur = customAudioEl.duration;
+          const dur = domAudioEl.duration;
           const target = Number.isFinite(dur) && dur > 1 ? Math.min(audioStartSec, dur - 0.5) : audioStartSec;
           try {
-            customAudioEl.currentTime = target;
+            domAudioEl.currentTime = target;
           } catch (_) {}
-          customAudioEl.volume = 0.78;
-          customAudioEl.play().catch(() => {});
+          domAudioEl.volume = 0.8;
+          domAudioEl.play().catch(() => {});
         };
 
-        if (customAudioEl.readyState >= 1) {
+        if (domAudioEl.readyState >= 1) {
           applySeek();
         } else {
-          customAudioEl.addEventListener("loadedmetadata", applySeek, { once: true });
-          customAudioEl.load();
-          customAudioEl.play().catch(() => {});
+          domAudioEl.addEventListener("loadedmetadata", applySeek, { once: true });
+          domAudioEl.load();
+          domAudioEl.play().catch(() => {});
         }
       }
+
+      domAudioEl.addEventListener("ended", () => {
+        if (hasCustomAudio && !isMuted && stage > 0) {
+          seekAndPlayCustomAudio();
+        }
+      });
 
       function ensureAudioCtx() {
         if (!audioCtx) {
@@ -557,7 +569,7 @@
       }
 
       function playNameChime() {
-        if (isMuted || customAudioEl) return;
+        if (isMuted || hasCustomAudio) return;
         const chime = [523.25, 659.25, 783.99, 1046.5];
         chime.forEach((f, idx) => {
           playTone(f, idx * 0.11, 2.2, "sine", 0.16);
@@ -577,8 +589,8 @@
           clearInterval(musicTimer);
           musicTimer = null;
         }
-        if (customAudioEl) {
-          customAudioEl.pause();
+        if (hasCustomAudio) {
+          domAudioEl.pause();
         }
       }
 
@@ -586,7 +598,7 @@
         stopAmbientMusic();
         if (isMuted) return;
 
-        if (customAudioEl) {
+        if (hasCustomAudio) {
           seekAndPlayCustomAudio();
           return;
         }
@@ -595,7 +607,7 @@
         musicStep = 0;
 
         function playBar() {
-          if (isMuted || customAudioEl) return;
+          if (isMuted || hasCustomAudio) return;
           const chord = CHORDS[musicStep % CHORDS.length];
           musicStep += 1;
 
@@ -1076,7 +1088,7 @@
         if (stage !== 0) return;
         clearSequenceTimers();
         ensureAudioCtx();
-        if (!customAudioEl) {
+        if (!hasCustomAudio) {
           playOpenSwoosh();
         }
         startAmbientMusic();
@@ -1323,6 +1335,10 @@
         }
       });
 
+      audioFileLabel.addEventListener("click", () => {
+        inputAudio.click();
+      });
+
       inputAudio.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -1330,17 +1346,12 @@
           URL.revokeObjectURL(customAudioUrl);
         }
         customAudioUrl = URL.createObjectURL(file);
-        if (customAudioEl) {
-          customAudioEl.pause();
-        }
-        customAudioEl = new Audio(customAudioUrl);
-        customAudioEl.preload = "metadata";
-        customAudioEl.addEventListener("ended", () => {
-          if (!isMuted && stage > 0) {
-            seekAndPlayCustomAudio();
-          }
-        });
-        audioFileLabel.textContent = "🎵 " + file.name;
+        domAudioEl.pause();
+        domAudioEl.src = customAudioUrl;
+        domAudioEl.load();
+        hasCustomAudio = true;
+
+        audioFileLabel.textContent = "✓ " + file.name;
         clearAudioBtn.classList.add("visible");
 
         if (stage > 0 && !isMuted) {
@@ -1349,16 +1360,16 @@
       });
 
       clearAudioBtn.addEventListener("click", () => {
-        if (customAudioEl) {
-          customAudioEl.pause();
-          customAudioEl = null;
-        }
+        domAudioEl.pause();
+        domAudioEl.removeAttribute("src");
+        domAudioEl.load();
+        hasCustomAudio = false;
         if (customAudioUrl) {
           URL.revokeObjectURL(customAudioUrl);
           customAudioUrl = null;
         }
         inputAudio.value = "";
-        audioFileLabel.textContent = "🎵 O‘z musiqangizni tanlash";
+        audioFileLabel.textContent = "🎵 MP3 / audio fayl tanlash";
         clearAudioBtn.classList.remove("visible");
 
         if (stage > 0 && !isMuted) {
@@ -1389,7 +1400,7 @@
       cancelEdit.addEventListener("click", closeModal);
 
       saveEdit.addEventListener("click", () => {
-        const cleanName = inputName.value.trim() || "Gulirano";
+        const cleanName = inputName.value.trim() || "........";
         const cleanSub = inputSub.value.trim() || "SIZ UCHUN";
         recipientName = cleanName;
         subCaption = cleanSub;
